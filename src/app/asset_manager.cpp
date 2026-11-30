@@ -16,7 +16,7 @@
 #include <utility>
 
 #ifndef APP_NAME
-#define APP_NAME "wifizero_studio"
+#define APP_NAME "wifite-studio"
 #endif
 
 #ifndef APP_CMAKE_ASSETS_ROOT

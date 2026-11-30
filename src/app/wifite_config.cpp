@@ -52,15 +52,15 @@ T stepped_value(const std::array<T, N>& values, const T& current, int delta) {
 std::filesystem::path capture_directory() {
     if (const char* data_home = std::getenv("XDG_DATA_HOME")) {
         if (data_home[0] == '/') {
-            return std::filesystem::path(data_home) / "wifizero-studio" / "captures";
+            return std::filesystem::path(data_home) / "wifite-studio" / "captures";
         }
     }
     if (const char* home = std::getenv("HOME")) {
         if (home[0] == '/') {
-            return std::filesystem::path(home) / ".local" / "share" / "wifizero-studio" / "captures";
+            return std::filesystem::path(home) / ".local" / "share" / "wifite-studio" / "captures";
         }
     }
-    return std::filesystem::path("/tmp/wifizero-studio/captures");
+    return std::filesystem::path("/tmp/wifite-studio/captures");
 }
 
 std::string field_label(ConfigField field) {
@@ -182,8 +182,10 @@ std::string target_summary(const Target& target) {
 std::vector<std::string> build_wifite_argv(const WifiteConfig& config,
                                            const Target& target,
                                            const std::filesystem::path& capture_dir) {
+    // The Store package cannot ship a sudoers rule, so ask sudo to read the
+    // operator's password from the PTY instead of relying on NOPASSWD.
     std::vector<std::string> argv{
-        "sudo", "-n", "/usr/sbin/wifite",
+        "sudo", "-S", "-p", "", "/usr/sbin/wifite",
     };
 
     if (config.verbose) {

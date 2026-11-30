@@ -21,6 +21,7 @@ public:
     PtyCommand& operator=(const PtyCommand&) = delete;
 
     bool start(const std::vector<std::string>& argv, std::string& error);
+    bool write_input(const std::string& input) const;
     void poll();
     void stop();
     void reset();

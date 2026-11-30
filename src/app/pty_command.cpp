@@ -134,6 +134,26 @@ bool PtyCommand::start(const std::vector<std::string>& argv, std::string& error)
     return true;
 }
 
+bool PtyCommand::write_input(const std::string& input) const {
+    if (master_fd_ < 0 || input.empty()) {
+        return false;
+    }
+    size_t written = 0;
+    while (written < input.size()) {
+        const ssize_t count =
+            write(master_fd_, input.data() + written, input.size() - written);
+        if (count > 0) {
+            written += static_cast<size_t>(count);
+            continue;
+        }
+        if (count < 0 && errno == EINTR) {
+            continue;
+        }
+        return false;
+    }
+    return true;
+}
+
 void PtyCommand::poll() {
     if (master_fd_ >= 0) {
         std::array<char, 4096> buffer{};

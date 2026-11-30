@@ -1,3 +1,0 @@
-# Wifite Studio only needs to start the packaged wifite2 binary as root.
-# wifite2 itself drops privileges appropriately for its helper commands.
-%wifizero ALL=(root) NOPASSWD: /usr/sbin/wifite

@@ -7,8 +7,8 @@ watch live output, and review captures when the run ends.
 
 > Use this app only on networks you are authorized to assess. Wifite Studio
 > does not bypass authorization requirements and does not enable a root
-> service. It invokes the packaged `/usr/sbin/wifite` binary through a narrow
-> sudoers rule.
+> service. It asks for your sudo password on the LCD when you start a run and
+> invokes the packaged `/usr/sbin/wifite` as the normal launcher user.
 
 ## Highlights
 
@@ -18,7 +18,7 @@ watch live output, and review captures when the run ends.
   by default; deauthentication and daemon mode are explicit opt-ins.
 - Targets come from `nmcli` (`network-manager` is installed with the package).
 - Capture files are written to
-  `~/.local/share/wifizero-studio/captures` (or `$XDG_DATA_HOME/wifizero-studio/captures`).
+  `~/.local/share/wifite-studio/captures` (or `$XDG_DATA_HOME/wifite-studio/captures`).
 - Foreground APPLaunch app; no background service and no persistent root process.
 - All wifite2 dependencies are installed by apt with the `.deb`.
 
@@ -33,19 +33,19 @@ watch live output, and review captures when the run ends.
 | `Fn+J` | Save an LCD screenshot |
 
 The number keys match the on-screen action labels; no hidden letter shortcut is
-used to start a run.
+used to start a run. When the sudo password dialog is open, printable keys type
+the password, `OK`/`Enter` starts the run, and `Esc` cancels it.
 
 ## Installed files
 
 - `/usr/share/APPLaunch/bin/wifizero_studio` — executable
 - `/usr/share/APPLaunch/applications/wifite-studio.desktop` — launcher
 - `/usr/share/APPLaunch/share/images/wifite-studio.png` — launcher icon
-- `/usr/share/wifizero_studio/{fonts,images}` — runtime assets
-- `/etc/wifizero-studio.conf` — default theme config
-- `/etc/sudoers.d/wifite-studio` — narrow rule for `/usr/sbin/wifite` only
+- `/usr/share/wifite-studio/{fonts,images}` — runtime assets
+- `/etc/wifite-studio.conf` — default theme config
 
-`postinst` creates the `wifizero` group and adds existing `pi` / `kali` users to
-it. The app itself runs as the normal launcher user.
+No sudoers rule, maintainer script, or systemd unit is installed. The app
+itself runs as the normal launcher user.
 
 ## Dependencies
 
@@ -53,7 +53,7 @@ The ARM64 package declares these apt dependencies:
 
 - Base runtime: `libc6`, `libstdc++6`, `libgcc-s1`, `libfreetype6`,
   `libpng16-16` / `libpng16-16t64`, `libjpeg62-turbo`, `zlib1g`
-- Launcher/privilege helper: `sudo`
+- Privilege helper: `sudo`
 - Wireless audit stack: `wifite`, `aircrack-ng`, `reaver`, `tshark`,
   `ieee-data`, `net-tools`, `python3-chardet`, `bully`, `cowpatty`, `hashcat`,
   `hcxdumptool`, `hcxtools`, `macchanger`
@@ -87,7 +87,8 @@ the same preset and uploads `dist/*.deb` as an artifact.
   `screenshot/live.png` (all 320×170 PNG)
 - Publish with `czdev publish --deb dist/wifite-studio_<version>-1_arm64.deb`
 
-The first Store release also needs a physical-device demo video.
+The first Store release also needs a physical-device demo video; see
+`demo/README.md`.
 
 ## Source notes
 

@@ -83,7 +83,11 @@ jobs:
           deb=$(find dist -maxdepth 1 -name '*.deb' -print -quit)
           test -n "$deb"
           dpkg-deb -f "$deb" Package Version Architecture Depends
-          dpkg-deb -c "$deb" | grep -E 'APPLaunch/(bin|applications|share/images)|sudoers.d|wifizero_studio'
+          dpkg-deb -c "$deb" | grep -E 'usr/share/APPLaunch/bin/wifizero_studio|usr/share/APPLaunch/applications/wifite-studio.desktop|usr/share/APPLaunch/share/images/wifite-studio.png|usr/share/wifite-studio/fonts|etc/wifite-studio.conf'
+          if dpkg-deb -c "$deb" | grep -qE 'etc/sudoers.d/|/postinst$'; then
+            echo "Store packages may not install sudoers rules or maintainer scripts" >&2
+            exit 1
+          fi
 
       - name: Upload .deb artifact
         uses: actions/upload-artifact@v4

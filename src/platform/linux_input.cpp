@@ -187,14 +187,22 @@ uint32_t map_evdev_key(uint16_t code) {
     switch (code) {
         case KEY_ESC:
             return LV_KEY_ESC;
+        case KEY_ENTER:
+            return LV_KEY_ENTER;
+        case KEY_BACKSPACE:
+            return LV_KEY_BACKSPACE;
         case KEY_LEFT:
             return LV_KEY_LEFT;
         case KEY_RIGHT:
             return LV_KEY_RIGHT;
-        case KEY_Z:
-            return 'z';
-        case KEY_C:
-            return 'c';
+        case KEY_0:
+            return '0';
+        case KEY_1:
+            return '1';
+        case KEY_2:
+            return '2';
+        case KEY_3:
+            return '3';
         case KEY_4:
             return '4';
         case KEY_5:
@@ -205,6 +213,82 @@ uint32_t map_evdev_key(uint16_t code) {
             return '7';
         case KEY_8:
             return '8';
+        case KEY_9:
+            return '9';
+        case KEY_A:
+            return 'a';
+        case KEY_B:
+            return 'b';
+        case KEY_C:
+            return 'c';
+        case KEY_D:
+            return 'd';
+        case KEY_E:
+            return 'e';
+        case KEY_F:
+            return LV_KEY_UP;
+        case KEY_G:
+            return 'g';
+        case KEY_H:
+            return 'h';
+        case KEY_I:
+            return 'i';
+        case KEY_J:
+            return 'j';
+        case KEY_K:
+            return 'k';
+        case KEY_L:
+            return 'l';
+        case KEY_M:
+            return 'm';
+        case KEY_N:
+            return 'n';
+        case KEY_O:
+            return 'o';
+        case KEY_P:
+            return 'p';
+        case KEY_Q:
+            return 'q';
+        case KEY_R:
+            return 'r';
+        case KEY_S:
+            return 's';
+        case KEY_T:
+            return 't';
+        case KEY_U:
+            return 'u';
+        case KEY_V:
+            return 'v';
+        case KEY_W:
+            return 'w';
+        case KEY_X:
+            return LV_KEY_DOWN;
+        case KEY_Y:
+            return 'y';
+        case KEY_Z:
+            return 'z';
+        case KEY_MINUS:
+            return '-';
+        case KEY_EQUAL:
+            return '=';
+        case KEY_LEFTBRACE:
+            return '[';
+        case KEY_RIGHTBRACE:
+            return ']';
+        case KEY_BACKSLASH:
+            return '\\';
+        case KEY_SEMICOLON:
+            return ';';
+        case KEY_APOSTROPHE:
+            return '\'';
+        case KEY_GRAVE:
+            return '`';
+        case KEY_COMMA:
+            return ',';
+        case KEY_DOT:
+            return '.';
+        case KEY_SLASH:
+            return '/';
         case KEY_SYSRQ:
             return kKeyPrintScreen;
         case KEY_HELP:
@@ -225,7 +309,7 @@ bool has_nav_keys(int fd) {
         return (key_bits[code / bits_per_word] & (1UL << (code % bits_per_word))) != 0;
     };
 
-    return has_key(KEY_ESC) || has_key(KEY_LEFT) || has_key(KEY_RIGHT) || has_key(KEY_Z) ||
+    return has_key(KEY_ESC) || has_key(KEY_ENTER) || has_key(KEY_LEFT) || has_key(KEY_RIGHT) || has_key(KEY_Z) ||
            has_key(KEY_C) || has_key(KEY_4) || has_key(KEY_5) || has_key(KEY_6) ||
            has_key(KEY_7) || has_key(KEY_8) || has_key(KEY_SYSRQ) || has_key(KEY_HELP);
 }

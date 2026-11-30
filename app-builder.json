@@ -2,12 +2,12 @@
   "app_name": "Wifite Studio",
   "package_name": "wifite-studio",
   "bin_name": "wifizero_studio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Native CardputerZero UI for the Kali wifite2 wireless auditor",
 
   "store": {
     "summary": "Native wifite2 control panel with target scanning and live output.",
-    "description": "Wifite Studio gives the CardputerZero a native LVGL control panel for Kali's wifite2. Pick a Wi-Fi adapter, scan nearby access points, choose a target, tune band, channel, attack mode and scan time, then watch wifite2 run on the LCD with a one-key stop. Captures are written to a device-local folder and summarised when the run finishes. The package installs the full wifite2 toolchain (aircrack-ng, reaver, tshark, bully, cowpatty, hashcat, hcxdumptool, hcxtools and macchanger) and a narrow sudo rule so no terminal or manual setup is needed. Use only on networks you are authorised to assess.",
+    "description": "Wifite Studio gives the CardputerZero a native LVGL control panel for Kali's wifite2. Pick a Wi-Fi adapter, scan nearby access points, choose a target, tune band, channel, attack mode and scan time, then watch wifite2 run on the LCD with a one-key stop. Captures are written to a device-local folder and summarised when the run finishes. The package installs the full wifite2 toolchain (aircrack-ng, reaver, tshark, bully, cowpatty, hashcat, hcxdumptool, hcxtools and macchanger). Runs use the normal launcher account and prompt for your sudo password on the LCD; no root service or sudoers rule is installed. Use only on networks you are authorised to assess.",
     "categories": ["Security", "System Tools"],
     "screenshots": [
       "screenshot/dashboard.png",

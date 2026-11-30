@@ -2,7 +2,7 @@
 Type=Application
 Name=@APP_LAUNCHER_NAME@
 Comment=@APP_PACKAGE_DESCRIPTION@
-Exec=/usr/share/APPLaunch/bin/@PROJECT_NAME@
+Exec=/usr/share/APPLaunch/bin/@APP_TARGET_NAME@
 Icon=share/images/wifite-studio.png
 Terminal=false
 Categories=Utility;Network;

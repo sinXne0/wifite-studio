@@ -6,7 +6,7 @@
 
 cmake_minimum_required(VERSION 3.31)
 
-project(wifite-studio VERSION 0.1.0 LANGUAGES C CXX)
+project(wifite-studio VERSION 0.1.1 LANGUAGES C CXX)
 
 # Debian/Store package name is "wifite-studio"; the installed executable target
 # keeps the historical wifizero_studio basename.
@@ -22,9 +22,9 @@ set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 # USE_DESKTOP: whether to build desktop emulator, useful when you want preview with LVGL simulator
 # For instance, '-DUSE_DESKTOP=OFF' suggest building for CM0
 set(USE_DESKTOP ON CACHE BOOL "Build the desktop emulator target with LVGL SDL support")
-set(APP_NAME "wifizero_studio" CACHE STRING "Application name used for installed asset lookup")
+set(APP_NAME "wifite-studio" CACHE STRING "Application name used for installed asset lookup" FORCE)
 set(APP_ASSETS_ROOT "" CACHE PATH "Optional runtime assets root. Expected subdirectories include fonts/")
-set(APP_CONFIG_FILE "" CACHE FILEPATH "Application config file; defaults to the repository file on desktop and /etc/wifizero-studio.conf on device")
+set(APP_CONFIG_FILE "" CACHE FILEPATH "Application config file; defaults to the repository file on desktop and /etc/wifite-studio.conf on device")
 set(APP_KEY_INPUT_DEVICE "" CACHE STRING "Optional Linux evdev keyboard/keypad device path, e.g. /dev/input/event0")
 set(APP_FRAMEBUFFER_DEVICE "/dev/fb0" CACHE STRING "Linux framebuffer device path used by embedded builds")
 set(APP_DRM_DEVICE "/dev/dri/card0" CACHE STRING "Linux DRM device path used when APP_USE_DRM=ON")
@@ -37,9 +37,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "Export compile_commands.json" F
 
 if(NOT APP_CONFIG_FILE)
     if(USE_DESKTOP)
-        set(APP_CONFIG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/config/wifizero-studio.conf")
+        set(APP_CONFIG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/config/wifite-studio.conf")
     else()
-        set(APP_CONFIG_FILE "/etc/wifizero-studio.conf")
+        set(APP_CONFIG_FILE "/etc/wifite-studio.conf")
     endif()
 endif()
 

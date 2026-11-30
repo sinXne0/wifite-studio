@@ -22,12 +22,17 @@ configure_file(
     "${APP_GENERATED_DIR}/${APP_TARGET_NAME}.desktop"
     @ONLY
 )
+configure_file(
+    "${CMAKE_CURRENT_LIST_DIR}/templates/conffiles.in"
+    "${APP_GENERATED_DIR}/conffiles"
+    @ONLY
+)
 
 install(TARGETS ${APP_TARGET_NAME}
     RUNTIME DESTINATION "/usr/share/APPLaunch/bin"
 )
 
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/config/wifizero-studio.conf"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/config/wifite-studio.conf"
     DESTINATION "/etc"
 )
 
@@ -55,14 +60,6 @@ install(FILES
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icon.png"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/APPLaunch/share/images"
     RENAME "wifite-studio.png"
-)
-
-# A narrow passwordless rule for one binary only. postinst adds the existing
-# interactive launcher user(s) to the wifizero group.
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/sudoers"
-    DESTINATION "/etc/sudoers.d"
-    RENAME "wifite-studio"
-    PERMISSIONS OWNER_READ GROUP_READ
 )
 
 install(FILES "${APP_GENERATED_DIR}/${APP_TARGET_NAME}.desktop"
@@ -102,7 +99,7 @@ set(CPACK_DEBIAN_PACKAGE_DEPENDS "${APP_DEBIAN_DEPENDS}")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS OFF)
 set(CPACK_DEBIAN_PACKAGE_CONTROL_STRICT_PERMISSION TRUE)
 set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
-    "${CMAKE_CURRENT_SOURCE_DIR}/packaging/postinst"
+    "${APP_GENERATED_DIR}/conffiles"
 )
 
 include(CPack)

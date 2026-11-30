@@ -85,6 +85,7 @@ private:
     void build_live();
     void build_results();
     void build_help();
+    void build_password_prompt();
 
     void refresh_dashboard();
     void refresh_config();
@@ -99,6 +100,10 @@ private:
     void move_selection(int delta);
     void toggle_help();
     void back();
+    void show_password_prompt();
+    void hide_password_prompt();
+    void refresh_password_prompt();
+    void launch_run_with_password();
 
     void start_scan();
     void start_run();
@@ -121,6 +126,10 @@ private:
     std::unique_ptr<view::widgets::Toast> toast_;
     lv_timer_t* poll_timer_{nullptr};
     lv_obj_t* help_panel_{nullptr};
+    lv_obj_t* password_panel_{nullptr};
+    lv_obj_t* password_value_{nullptr};
+    std::string password_buffer_;
+    bool awaiting_password_{false};
 
     std::array<lv_obj_t*, kScreenCount> screens_{};
     std::array<lv_obj_t*, kScreenCount> header_titles_{};

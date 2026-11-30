@@ -40,7 +40,7 @@ const std::array<const char*, 10> kHelpLines{
     "Use only on networks you are authorized to assess.",
     "Passive mode stays quiet; deauth is opt-in.",
     "Captures are saved in the app data folder.",
-    "wifite2 2.8.1 is launched through a narrow sudo rule.",
+    "wifite2 asks for your sudo password when you start a run.",
     "Scanning uses nmcli; no background service is installed.",
     "Built for the CardputerZero 320x170 LCD.",
 };
@@ -141,6 +141,10 @@ StudioApp::~StudioApp() {
         lv_obj_delete(help_panel_);
         help_panel_ = nullptr;
     }
+    if (password_panel_ && lv_obj_is_valid(password_panel_)) {
+        lv_obj_delete(password_panel_);
+        password_panel_ = nullptr;
+    }
 
     for (auto* screen : screens_) {
         if (screen && lv_obj_is_valid(screen)) {
@@ -190,6 +194,7 @@ void StudioApp::start() {
     build_live();
     build_results();
     build_help();
+    build_password_prompt();
 
     poll_timer_ = lv_timer_create(poll_timer_cb, 180, this);
     platform::set_global_key_listener(global_key_cb, this);
@@ -471,6 +476,70 @@ void StudioApp::build_help() {
     lv_obj_set_style_text_color(body, text_color(dark), 0);
 
     lv_obj_add_flag(help_panel_, LV_OBJ_FLAG_HIDDEN);
+}
+
+void StudioApp::build_password_prompt() {
+    const bool dark = view_model_.is_dark_mode();
+    password_panel_ = lv_obj_create(lv_layer_top());
+    lv_obj_remove_style_all(password_panel_);
+    lv_obj_set_size(password_panel_, 306, 92);
+    lv_obj_center(password_panel_);
+    lv_obj_clear_flag(password_panel_, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_radius(password_panel_, 8, 0);
+    lv_obj_set_style_bg_color(password_panel_, card_color(dark), 0);
+    lv_obj_set_style_bg_opa(password_panel_, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(password_panel_, 2, 0);
+    lv_obj_set_style_border_color(password_panel_, accent_color(dark), 0);
+    lv_obj_set_style_pad_all(password_panel_, 0, 0);
+
+    auto* title = lv_label_create(password_panel_);
+    lv_label_set_text(title, "SUDO PASSWORD");
+    lv_obj_set_pos(title, 10, 7);
+    lv_obj_set_style_text_font(title, ui_font(assets_, 12), 0);
+    lv_obj_set_style_text_color(title, accent_color(dark), 0);
+
+    auto* hint = lv_label_create(password_panel_);
+    lv_label_set_text(hint, "Type password  OK run  ESC cancel");
+    lv_obj_set_pos(hint, 10, 27);
+    lv_obj_set_style_text_font(hint, ui_font(assets_, 9), 0);
+    lv_obj_set_style_text_color(hint, muted_color(dark), 0);
+
+    password_value_ = lv_label_create(password_panel_);
+    lv_obj_set_size(password_value_, 286, 24);
+    lv_obj_set_pos(password_value_, 10, 50);
+    lv_obj_set_style_text_font(password_value_, ui_font(assets_, 12), 0);
+    lv_obj_set_style_text_color(password_value_, text_color(dark), 0);
+
+    lv_obj_add_flag(password_panel_, LV_OBJ_FLAG_HIDDEN);
+}
+
+void StudioApp::refresh_password_prompt() {
+    if (!password_value_) {
+        return;
+    }
+    std::string masked(password_buffer_.size(), '*');
+    if (masked.empty()) {
+        masked = "(empty)";
+    }
+    lv_label_set_text(password_value_, masked.c_str());
+}
+
+void StudioApp::show_password_prompt() {
+    password_buffer_.clear();
+    awaiting_password_ = true;
+    refresh_password_prompt();
+    if (password_panel_) {
+        lv_obj_remove_flag(password_panel_, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_move_foreground(password_panel_);
+    }
+}
+
+void StudioApp::hide_password_prompt() {
+    awaiting_password_ = false;
+    password_buffer_.clear();
+    if (password_panel_) {
+        lv_obj_add_flag(password_panel_, LV_OBJ_FLAG_HIDDEN);
+    }
 }
 
 void StudioApp::show_screen(Screen screen) {
@@ -833,6 +902,13 @@ void StudioApp::start_run() {
         return;
     }
 
+    show_password_prompt();
+}
+
+void StudioApp::launch_run_with_password() {
+    const std::string password = password_buffer_;
+    hide_password_prompt();
+
     const auto captures = capture_directory();
     std::error_code filesystem_error;
     std::filesystem::create_directories(captures, filesystem_error);
@@ -845,6 +921,11 @@ void StudioApp::start_run() {
     std::string error;
     if (!run_process_.start(build_wifite_argv(config_, target, captures), error)) {
         toast("START FAILED: " + error, 3, 4200);
+        return;
+    }
+    if (!run_process_.write_input(password + "\n")) {
+        run_process_.stop();
+        toast("PASSWORD INPUT FAILED", 3, 4200);
         return;
     }
 
@@ -987,6 +1068,33 @@ void StudioApp::on_action(Screen screen, int index) {
 }
 
 bool StudioApp::handle_key(uint32_t key, bool long_pressed) {
+    if (awaiting_password_) {
+        if (long_pressed) {
+            return true;
+        }
+        if (key == LV_KEY_ESC) {
+            hide_password_prompt();
+            toast("RUN CANCELLED", 2);
+            return true;
+        }
+        if (key == LV_KEY_ENTER) {
+            launch_run_with_password();
+            return true;
+        }
+        if (key == LV_KEY_BACKSPACE) {
+            if (!password_buffer_.empty()) {
+                password_buffer_.pop_back();
+                refresh_password_prompt();
+            }
+            return true;
+        }
+        if (key >= 32 && key <= 126 && password_buffer_.size() < 64) {
+            password_buffer_.push_back(static_cast<char>(key));
+            refresh_password_prompt();
+        }
+        return true;
+    }
+
     if (help_panel_ && !lv_obj_has_flag(help_panel_, LV_OBJ_FLAG_HIDDEN)) {
         if (!long_pressed) {
             toggle_help();

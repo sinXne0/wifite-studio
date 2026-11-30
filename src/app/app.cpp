@@ -43,7 +43,7 @@
 #endif
 
 #ifndef APP_CONFIG_FILE
-#define APP_CONFIG_FILE "wifizero-studio.conf"
+#define APP_CONFIG_FILE "wifite-studio.conf"
 #endif
 
 namespace app {
@@ -68,13 +68,13 @@ std::string writable_config_path() {
     if (const char* xdg_config_home = std::getenv("XDG_CONFIG_HOME")) {
         const std::filesystem::path root(xdg_config_home);
         if (!root.empty() && root.is_absolute()) {
-            return (root / "wifizero-studio" / "wifizero-studio.conf").string();
+            return (root / "wifite-studio" / "wifite-studio.conf").string();
         }
     }
     if (const char* home = std::getenv("HOME")) {
         const std::filesystem::path root(home);
         if (!root.empty() && root.is_absolute()) {
-            return (root / ".config" / "wifizero-studio" / "wifizero-studio.conf").string();
+            return (root / ".config" / "wifite-studio" / "wifite-studio.conf").string();
         }
     }
     return APP_CONFIG_FILE;
