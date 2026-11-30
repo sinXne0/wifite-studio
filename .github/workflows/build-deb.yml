@@ -23,6 +23,34 @@ jobs:
         run: |
           cmake -DPROJECT_ROOT="$GITHUB_WORKSPACE" -P \
             .agents/skills/cardputerzero-package-release/scripts/validate_app_builder.cmake
+      - name: Check version and locked-dark consistency
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          root = Path.cwd()
+          cmake = (root / 'CMakeLists.txt').read_text()
+          match = re.search(r'project\(wifite-studio VERSION (\d+\.\d+\.\d+)', cmake)
+          assert match, 'CMake project version not found'
+          version = match.group(1)
+
+          manifest = json.loads((root / 'app-builder.json').read_text())
+          assert manifest['version'] == version, (
+              f"app-builder version {manifest['version']} != CMake version {version}")
+
+          config = (root / 'config/wifite-studio.conf').read_text()
+          assert re.search(r'^dark_mode\s*=\s*yes\s*$', config, re.MULTILINE), (
+              'config/wifite-studio.conf must lock dark_mode=yes')
+
+          ui = (root / 'src/app/studio_ui.cpp').read_text()
+          assert 'constexpr bool kAlwaysDark = true;' in ui, (
+              'native UI must force the dark palette')
+          assert 'dark_mode=no' not in ui, 'native UI must not expose a light palette'
+          print(f'version={version}, dark_mode=yes, native palette locked')
+          PY
+
       - name: Check Store screenshots
         run: |
           python3 - <<'PY'

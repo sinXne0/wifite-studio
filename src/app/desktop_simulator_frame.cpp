@@ -65,6 +65,18 @@ uint32_t map_control_key(SDL_Keycode key) {
         case SDLK_4:
         case SDLK_KP_4:
             return '4';
+        case SDLK_5:
+        case SDLK_KP_5:
+            return '5';
+        case SDLK_6:
+        case SDLK_KP_6:
+            return '6';
+        case SDLK_7:
+        case SDLK_KP_7:
+            return '7';
+        case SDLK_8:
+        case SDLK_KP_8:
+            return '8';
         default:
             return 0;
     }

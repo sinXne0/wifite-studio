@@ -6,7 +6,7 @@
 
 cmake_minimum_required(VERSION 3.31)
 
-project(wifite-studio VERSION 0.1.1 LANGUAGES C CXX)
+project(wifite-studio VERSION 0.2.0 LANGUAGES C CXX)
 
 # Debian/Store package name is "wifite-studio"; the installed executable target
 # keeps the historical wifizero_studio basename.

@@ -18,6 +18,8 @@ public:
     const char* app_title() const;
     const char* greeting() const;
 
+    // Wifite Studio is intentionally always dark; these methods remain as
+    // stable view-model hooks but cannot expose a light theme.
     bool dark_mode() const;
     void set_dark_mode(bool enabled);
     void toggle_dark_mode();
@@ -27,7 +29,6 @@ public:
     void toggle_page();
 
 private:
-    bool dark_mode_ = false;
     AppPage current_page_ = AppPage::Apple;
 };
 

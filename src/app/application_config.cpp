@@ -128,7 +128,9 @@ bool save_application_config(const std::string& path,
     bool in_application_section = false;
     bool found_application_section = false;
     bool wrote_dark_mode = false;
-    const std::string dark_mode_line = config.dark_mode ? "dark_mode=yes" : "dark_mode=no";
+    // Wifite Studio is always dark; this writer can never emit a light value.
+    (void)config;
+    const std::string dark_mode_line = "dark_mode=yes";
 
     for (const auto& current_line : lines) {
         const auto normalized = trim(current_line);

@@ -17,15 +17,15 @@ const char* BaseModel::greeting() const {
 }
 
 bool BaseModel::dark_mode() const {
-    return dark_mode_;
+    return true;
 }
 
 void BaseModel::set_dark_mode(bool enabled) {
-    dark_mode_ = enabled;
+    (void)enabled;
 }
 
 void BaseModel::toggle_dark_mode() {
-    dark_mode_ = !dark_mode_;
+    // No-op: dark mode is locked for this app.
 }
 
 AppPage BaseModel::current_page() const {

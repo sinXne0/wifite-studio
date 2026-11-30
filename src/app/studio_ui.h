@@ -56,7 +56,8 @@ private:
     static constexpr int kScreenCount = static_cast<int>(Screen::Count);
     static constexpr int kActionCount = 5;
     static constexpr int kVisibleConfigRows = 6;
-    static constexpr int kVisibleTargetRows = 5;
+    static constexpr int kVisibleTargetRows = 6;
+    static constexpr int kTargetColumns = 7;
     static constexpr int kLiveLines = 7;
 
     struct Action {
@@ -78,6 +79,12 @@ private:
                         bool right = false,
                         bool small = false);
     lv_obj_t* add_image(lv_obj_t* parent, const char* name, int x, int y, int size);
+    lv_obj_t* add_table_label(lv_obj_t* parent,
+                              const char* text,
+                              int x,
+                              int y,
+                              int width,
+                              bool right = false);
 
     void build_dashboard();
     void build_config();
@@ -97,6 +104,7 @@ private:
 
     void show_screen(Screen screen);
     void on_action(Screen screen, int index);
+    void activate_selection();
     void move_selection(int delta);
     void toggle_help();
     void back();
@@ -145,8 +153,12 @@ private:
     std::array<std::array<lv_obj_t*, 2>, kVisibleConfigRows> config_labels_{};
 
     lv_obj_t* target_status_{nullptr};
+    std::array<lv_obj_t*, kTargetColumns> target_header_cells_{};
     std::array<lv_obj_t*, kVisibleTargetRows> target_rows_{};
-    std::array<std::array<lv_obj_t*, 2>, kVisibleTargetRows> target_labels_{};
+    std::array<std::array<lv_obj_t*, kTargetColumns>, kVisibleTargetRows> target_cells_{};
+    size_t scan_target_count_{0};
+    size_t scan_client_count_{0};
+    bool target_prompt_active_{false};
 
     lv_obj_t* live_elapsed_{nullptr};
     lv_obj_t* live_target_{nullptr};

@@ -31,38 +31,40 @@ namespace {
 constexpr int kHeaderHeight = 24;
 constexpr int kActionBarHeight = 30;
 constexpr int kContentTop = 27;
+constexpr bool kAlwaysDark = true;
 
 const std::array<const char*, 10> kHelpLines{
-    "Z / C  or  LEFT / RIGHT  move selection",
-    "4 - 8  press the highlighted action",
-    "ESC    back / long hold to exit",
-    "Fn+H   help     Fn+J screenshot",
+    "SETTINGS  -i -c -ab/-2/-5 -p -pow -inf",
+    "ATTACK    --wpa --wpa3 --owe --wps --pmkid",
+    "SCAN      NUM ESSID CH ENCR PWR WPS CLIENT",
+    "SELECT    Select target(s) (1-N) by number",
+    "OK activates   5 ALL   6 SEL   7 RUN",
+    "Z / C / F / X or arrow keys move selection",
+    "4 - 8  press the shown action",
+    "ESC back / long hold exit  Fn+H help",
     "Use only on networks you are authorized to assess.",
-    "Passive mode stays quiet; deauth is opt-in.",
-    "Captures are saved in the app data folder.",
-    "wifite2 asks for your sudo password when you start a run.",
-    "Scanning uses nmcli; no background service is installed.",
-    "Built for the CardputerZero 320x170 LCD.",
+    "sudo password is typed on the LCD for runs.",
 };
 
-lv_color_t accent_color(bool dark_mode) {
-    return lv_color_hex(dark_mode ? 0x63e2b7 : 0x18a058);
+// Wifite Studio is intentionally always dark: no light palette is reachable.
+lv_color_t accent_color() {
+    return lv_color_hex(0x63e2b7);
 }
 
-lv_color_t text_color(bool dark_mode) {
-    return lv_color_hex(dark_mode ? 0xe6e6e6 : 0x1f2225);
+lv_color_t text_color() {
+    return lv_color_hex(0xe6e6e6);
 }
 
-lv_color_t muted_color(bool dark_mode) {
-    return lv_color_hex(dark_mode ? 0x9c9ca6 : 0x5d6470);
+lv_color_t muted_color() {
+    return lv_color_hex(0x9c9ca6);
 }
 
-lv_color_t card_color(bool dark_mode) {
-    return lv_color_hex(dark_mode ? 0x18181c : 0xffffff);
+lv_color_t card_color() {
+    return lv_color_hex(0x18181c);
 }
 
-lv_color_t border_color(bool dark_mode) {
-    return lv_color_hex(dark_mode ? 0x3d3d3d : 0xe0e0e6);
+lv_color_t border_color() {
+    return lv_color_hex(0x3d3d3d);
 }
 
 const lv_font_t* ui_font(app::AssetManager& assets,
@@ -177,15 +179,17 @@ void StudioApp::start() {
         targets_.push_back(Target{"GUEST-WIFI", "AA:BB:CC:77:88:99", 11, 51, "WPA2"});
         targets_.push_back(Target{"CAFE-NET", "AA:BB:CC:9A:9B:9C", 36, 43, "OPEN"});
         selected_target_ = 2;
+        scan_target_count_ = targets_.size() - 1;
+        scan_client_count_ = 0;
+        target_prompt_active_ = true;
     }
     if (std::getenv("WIFIZERO_DEMO_LIVE")) {
         demo_output_ =
-            "[*] initialized wlan0mon on channel 1\n"
-            "[+] scanned 11 networks in 30 seconds\n"
-            "[+] attack 1/1 (OFFICE-5G) WPA handshake\n"
-            "[+] captured handshake -> /captures/handshake.cap\n"
-            "[+] skipping crack (--skip-crack)\n"
-            "[+] finished in 00:47";
+            "[*] Scanning... Found 4 target(s), 0 client(s). Ctrl+C when ready\n"
+            "[+] (1/1) OFFICE-5G  WPA handshake\n"
+            "[+] Using handshake from hs/handshake.cap\n"
+            "[+] Skipping crack (--skip-crack)\n"
+            "[+] Finished attacking 1 target(s), exiting";
     }
 
     build_dashboard();
@@ -213,7 +217,7 @@ lv_obj_t* StudioApp::create_screen(Screen screen, const char* title, const char*
     lv_obj_remove_style_all(root);
     lv_obj_clear_flag(root, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(root, view::kScreenWidth, view::kScreenHeight);
-    lv_obj_set_style_bg_color(root, view::palette(view_model_.is_dark_mode()).background, 0);
+    lv_obj_set_style_bg_color(root, view::palette(kAlwaysDark).background, 0);
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
 
     add_header(root, screen);
@@ -233,14 +237,13 @@ lv_obj_t* StudioApp::create_screen(Screen screen, const char* title, const char*
 
 void StudioApp::add_header(lv_obj_t* root, Screen screen) {
     const auto index = static_cast<size_t>(screen);
-    const bool dark = view_model_.is_dark_mode();
 
     auto* header = lv_obj_create(root);
     lv_obj_remove_style_all(header);
     lv_obj_set_size(header, view::kScreenWidth, kHeaderHeight);
     lv_obj_align(header, LV_ALIGN_TOP_MID, 0, 0);
     lv_obj_clear_flag(header, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(header, lv_color_hex(dark ? 0x0d1215 : 0x142d25), 0);
+    lv_obj_set_style_bg_color(header, lv_color_hex(0x0d1215), 0);
     lv_obj_set_style_bg_opa(header, LV_OPA_COVER, 0);
 
     header_icons_[index] = lv_image_create(header);
@@ -262,7 +265,7 @@ void StudioApp::add_header(lv_obj_t* root, Screen screen) {
     lv_obj_set_style_text_font(header_statuses_[index],
                                ui_font(assets_, 10),
                                0);
-    lv_obj_set_style_text_color(header_statuses_[index], accent_color(true), 0);
+    lv_obj_set_style_text_color(header_statuses_[index], accent_color(), 0);
     lv_obj_set_style_text_align(header_statuses_[index], LV_TEXT_ALIGN_RIGHT, 0);
     lv_label_set_text(header_statuses_[index], "READY");
 }
@@ -271,7 +274,6 @@ void StudioApp::add_action_bar(lv_obj_t* root,
                                Screen screen,
                                const std::array<const char*, kActionCount>& labels) {
     const auto screen_index = static_cast<size_t>(screen);
-    const bool dark = view_model_.is_dark_mode();
     const auto font = ui_font(assets_, 10);
 
     for (int index = 0; index < kActionCount; ++index) {
@@ -281,18 +283,18 @@ void StudioApp::add_action_bar(lv_obj_t* root,
         lv_obj_set_pos(button, 4 + index * 62, kHeaderHeight + 116);
         lv_obj_clear_flag(button, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_set_style_radius(button, 4, 0);
-        lv_obj_set_style_bg_color(button, card_color(dark), 0);
+        lv_obj_set_style_bg_color(button, card_color(), 0);
         lv_obj_set_style_bg_opa(button, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(button, 1, 0);
-        lv_obj_set_style_border_color(button, border_color(dark), 0);
+        lv_obj_set_style_border_color(button, border_color(), 0);
         lv_obj_set_style_pad_all(button, 0, 0);
-        lv_obj_set_style_bg_color(button, accent_color(dark), LV_STATE_PRESSED);
+        lv_obj_set_style_bg_color(button, accent_color(), LV_STATE_PRESSED);
 
         auto* label = lv_label_create(button);
         lv_label_set_text(label, labels[static_cast<size_t>(index)]);
         lv_obj_center(label);
         lv_obj_set_style_text_font(label, font, 0);
-        lv_obj_set_style_text_color(label, text_color(dark), 0);
+        lv_obj_set_style_text_color(label, text_color(), 0);
 
         auto* action = new Action{this, screen, index};
         lv_obj_add_event_cb(button, action_clicked_cb, LV_EVENT_CLICKED, action);
@@ -302,17 +304,16 @@ void StudioApp::add_action_bar(lv_obj_t* root,
 }
 
 lv_obj_t* StudioApp::add_box(lv_obj_t* parent, int x, int y, int width, int height) {
-    const bool dark = view_model_.is_dark_mode();
     auto* box = lv_obj_create(parent);
     lv_obj_remove_style_all(box);
     lv_obj_set_size(box, width, height);
     lv_obj_set_pos(box, x, y);
     lv_obj_clear_flag(box, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_radius(box, 5, 0);
-    lv_obj_set_style_bg_color(box, card_color(dark), 0);
+    lv_obj_set_style_bg_color(box, card_color(), 0);
     lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(box, 1, 0);
-    lv_obj_set_style_border_color(box, border_color(dark), 0);
+    lv_obj_set_style_border_color(box, border_color(), 0);
     lv_obj_set_style_pad_all(box, 0, 0);
     return box;
 }
@@ -332,7 +333,7 @@ lv_obj_t* StudioApp::add_label(lv_obj_t* parent,
     lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
     const auto font = ui_font(assets_, small ? 10 : 11);
     lv_obj_set_style_text_font(label, font, 0);
-    lv_obj_set_style_text_color(label, text_color(view_model_.is_dark_mode()), 0);
+    lv_obj_set_style_text_color(label, text_color(), 0);
     lv_obj_set_style_text_align(label, right ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_LEFT, 0);
     return label;
 }
@@ -352,8 +353,25 @@ lv_obj_t* StudioApp::add_image(lv_obj_t* parent, const char* name, int x, int y,
     return image;
 }
 
+lv_obj_t* StudioApp::add_table_label(lv_obj_t* parent,
+                                     const char* text,
+                                     int x,
+                                     int y,
+                                     int width,
+                                     bool right) {
+    auto* label = lv_label_create(parent);
+    lv_label_set_text(label, text);
+    lv_obj_set_size(label, width, 12);
+    lv_obj_set_pos(label, x, y);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_font(label, ui_font(assets_, 9), 0);
+    lv_obj_set_style_text_color(label, text_color(), 0);
+    lv_obj_set_style_text_align(label, right ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_LEFT, 0);
+    return label;
+}
+
 void StudioApp::build_dashboard() {
-    auto* root = create_screen(Screen::Dashboard, "WIFITE STUDIO", "shield.png");
+    auto* root = create_screen(Screen::Dashboard, "WIFITE2", "shield.png");
     auto* card = add_box(root, 5, kContentTop, 310, 76);
     for (int index = 0; index < 4; ++index) {
         dashboard_lines_[static_cast<size_t>(index)] =
@@ -382,29 +400,54 @@ void StudioApp::build_config() {
 
     add_action_bar(root,
                    Screen::Config,
-                   {"4 -", "5 +", "6 FLIP", "7 BACK", "8 RESET"});
+                   {"4 -", "5 +", "6 PAGE", "7 BACK", "8 RESET"});
     refresh_config();
 }
 
 void StudioApp::build_targets() {
-    auto* root = create_screen(Screen::Targets, "TARGET SCAN", "radar.png");
-    target_status_ = add_label(root, "READY TO SCAN", 8, 28, 304, 14, false, true);
+    auto* root = create_screen(Screen::Targets, "SCAN RESULTS", "radar.png");
+    target_status_ = add_label(root, "READY TO SCAN", 8, 27, 304, 22, false, true);
+    lv_label_set_long_mode(target_status_, LV_LABEL_LONG_WRAP);
+
+    constexpr std::array<int, kTargetColumns> kColumnX{4, 26, 124, 150, 188, 218, 256};
+    constexpr std::array<int, kTargetColumns> kColumnW{22, 96, 24, 36, 28, 36, 46};
+    constexpr std::array<const char*, kTargetColumns> kColumnNames{
+        "NUM", "ESSID", "CH", "ENCR", "PWR", "WPS", "CLIENT",
+    };
+
+    for (int column = 0; column < kTargetColumns; ++column) {
+        auto* cell = add_table_label(root,
+                                     kColumnNames[static_cast<size_t>(column)],
+                                     5 + kColumnX[static_cast<size_t>(column)],
+                                     52,
+                                     kColumnW[static_cast<size_t>(column)],
+                                     column >= 2);
+        lv_obj_set_style_text_color(cell, accent_color(), 0);
+        target_header_cells_[static_cast<size_t>(column)] = cell;
+    }
 
     for (int index = 0; index < kVisibleTargetRows; ++index) {
-        auto* row = add_box(root, 5, 44 + index * 17, 310, 15);
+        auto* row = add_box(root, 5, 65 + index * 12, 310, 11);
         target_rows_[static_cast<size_t>(index)] = row;
-        target_labels_[static_cast<size_t>(index)][0] = add_label(row, "", 6, 0, 182, 15, false, true);
-        target_labels_[static_cast<size_t>(index)][1] = add_label(row, "", 190, 0, 112, 15, true, true);
+        for (int column = 0; column < kTargetColumns; ++column) {
+            target_cells_[static_cast<size_t>(index)][static_cast<size_t>(column)] =
+                add_table_label(row,
+                                "",
+                                kColumnX[static_cast<size_t>(column)],
+                                0,
+                                kColumnW[static_cast<size_t>(column)],
+                                column >= 2);
+        }
     }
 
     add_action_bar(root,
                    Screen::Targets,
-                   {"4 SCAN", "5 PREV", "6 NEXT", "7 SELECT", "8 BACK"});
+                   {"4 SCAN", "5 ALL", "6 SEL", "7 RUN", "8 BACK"});
     refresh_targets();
 }
 
 void StudioApp::build_live() {
-    auto* root = create_screen(Screen::Live, "WIFITE LIVE", "play.png");
+    auto* root = create_screen(Screen::Live, "ATTACK LOG", "play.png");
     live_elapsed_ = add_label(root, "IDLE 00:00", 8, 28, 150, 14, false, true);
     live_target_ = add_label(root, "ALL TARGETS", 160, 28, 150, 14, true, true);
 
@@ -412,11 +455,11 @@ void StudioApp::build_live() {
     live_output_ = lv_label_create(output_box);
     lv_obj_set_size(live_output_, 298, 84);
     lv_obj_set_pos(live_output_, 6, 4);
-    lv_label_set_text(live_output_, "Press 6 on the dashboard to start wifite2.");
+    lv_label_set_text(live_output_, "[!] No output captured.");
     lv_label_set_long_mode(live_output_, LV_LABEL_LONG_WRAP);
     const auto font = ui_font(assets_, 10);
     lv_obj_set_style_text_font(live_output_, font, 0);
-    lv_obj_set_style_text_color(live_output_, text_color(view_model_.is_dark_mode()), 0);
+    lv_obj_set_style_text_color(live_output_, text_color(), 0);
 
     add_action_bar(root,
                    Screen::Live,
@@ -425,7 +468,7 @@ void StudioApp::build_live() {
 }
 
 void StudioApp::build_results() {
-    auto* root = create_screen(Screen::Results, "RUN COMPLETE", "check.png");
+    auto* root = create_screen(Screen::Results, "RESULTS", "check.png");
     auto* card = add_box(root, 5, kContentTop, 310, 108);
     for (int index = 0; index < 5; ++index) {
         result_lines_[static_cast<size_t>(index)] =
@@ -439,17 +482,16 @@ void StudioApp::build_results() {
 }
 
 void StudioApp::build_help() {
-    const bool dark = view_model_.is_dark_mode();
     help_panel_ = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(help_panel_);
     lv_obj_set_size(help_panel_, 306, 156);
     lv_obj_center(help_panel_);
     lv_obj_clear_flag(help_panel_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_radius(help_panel_, 8, 0);
-    lv_obj_set_style_bg_color(help_panel_, card_color(dark), 0);
+    lv_obj_set_style_bg_color(help_panel_, card_color(), 0);
     lv_obj_set_style_bg_opa(help_panel_, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(help_panel_, 2, 0);
-    lv_obj_set_style_border_color(help_panel_, accent_color(dark), 0);
+    lv_obj_set_style_border_color(help_panel_, accent_color(), 0);
     lv_obj_set_style_pad_all(help_panel_, 0, 0);
 
     auto* title = lv_label_create(help_panel_);
@@ -457,7 +499,7 @@ void StudioApp::build_help() {
     lv_obj_set_size(title, 286, 18);
     lv_obj_set_pos(title, 10, 7);
     lv_obj_set_style_text_font(title, ui_font(assets_, 12), 0);
-    lv_obj_set_style_text_color(title, accent_color(dark), 0);
+    lv_obj_set_style_text_color(title, accent_color(), 0);
 
     auto* body = lv_label_create(help_panel_);
     std::string text;
@@ -473,42 +515,41 @@ void StudioApp::build_help() {
     lv_obj_set_pos(body, 10, 28);
     const auto font = ui_font(assets_, 10);
     lv_obj_set_style_text_font(body, font, 0);
-    lv_obj_set_style_text_color(body, text_color(dark), 0);
+    lv_obj_set_style_text_color(body, text_color(), 0);
 
     lv_obj_add_flag(help_panel_, LV_OBJ_FLAG_HIDDEN);
 }
 
 void StudioApp::build_password_prompt() {
-    const bool dark = view_model_.is_dark_mode();
     password_panel_ = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(password_panel_);
     lv_obj_set_size(password_panel_, 306, 92);
     lv_obj_center(password_panel_);
     lv_obj_clear_flag(password_panel_, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_radius(password_panel_, 8, 0);
-    lv_obj_set_style_bg_color(password_panel_, card_color(dark), 0);
+    lv_obj_set_style_bg_color(password_panel_, card_color(), 0);
     lv_obj_set_style_bg_opa(password_panel_, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(password_panel_, 2, 0);
-    lv_obj_set_style_border_color(password_panel_, accent_color(dark), 0);
+    lv_obj_set_style_border_color(password_panel_, accent_color(), 0);
     lv_obj_set_style_pad_all(password_panel_, 0, 0);
 
     auto* title = lv_label_create(password_panel_);
     lv_label_set_text(title, "SUDO PASSWORD");
     lv_obj_set_pos(title, 10, 7);
     lv_obj_set_style_text_font(title, ui_font(assets_, 12), 0);
-    lv_obj_set_style_text_color(title, accent_color(dark), 0);
+    lv_obj_set_style_text_color(title, accent_color(), 0);
 
     auto* hint = lv_label_create(password_panel_);
     lv_label_set_text(hint, "Type password  OK run  ESC cancel");
     lv_obj_set_pos(hint, 10, 27);
     lv_obj_set_style_text_font(hint, ui_font(assets_, 9), 0);
-    lv_obj_set_style_text_color(hint, muted_color(dark), 0);
+    lv_obj_set_style_text_color(hint, muted_color(), 0);
 
     password_value_ = lv_label_create(password_panel_);
     lv_obj_set_size(password_value_, 286, 24);
     lv_obj_set_pos(password_value_, 10, 50);
     lv_obj_set_style_text_font(password_value_, ui_font(assets_, 12), 0);
-    lv_obj_set_style_text_color(password_value_, text_color(dark), 0);
+    lv_obj_set_style_text_color(password_value_, text_color(), 0);
 
     lv_obj_add_flag(password_panel_, LV_OBJ_FLAG_HIDDEN);
 }
@@ -564,9 +605,13 @@ void StudioApp::refresh_header() {
         case Screen::Dashboard:
             status = run_process_.running() ? "RUNNING" : "READY";
             break;
-        case Screen::Config:
-            status = "10 FIELDS";
+        case Screen::Config: {
+            const int page = selected_field_ / kConfigPageSize + 1;
+            char buffer[16];
+            std::snprintf(buffer, sizeof(buffer), "CFG %d/%d", page, kConfigPageCount);
+            status = buffer;
             break;
+        }
         case Screen::Targets:
             status = scan_process_.running()
                          ? "SCANNING"
@@ -589,23 +634,25 @@ void StudioApp::refresh_dashboard() {
 
     std::snprintf(line,
                   sizeof(line),
-                  "ADAPTER %s   |   BAND %s",
+                  "wifite2 2.8.1   -i %s   %s",
                   field_value(config_, ConfigField::Interface).c_str(),
                   field_value(config_, ConfigField::Band).c_str());
     lv_label_set_text(dashboard_lines_[0], line);
 
     std::snprintf(line,
                   sizeof(line),
-                  "CHANNEL %s   |   SCAN %s",
+                  "-c %s   -p %s   -pow %s",
                   field_value(config_, ConfigField::Channel).c_str(),
-                  field_value(config_, ConfigField::ScanSeconds).c_str());
+                  field_value(config_, ConfigField::PillageSeconds).c_str(),
+                  field_value(config_, ConfigField::MinPower).c_str());
     lv_label_set_text(dashboard_lines_[1], line);
 
     std::snprintf(line,
                   sizeof(line),
-                  "ATTACK %s   |   PASSIVE %s",
+                  "MODE %s   %s   -v %s",
                   field_value(config_, ConfigField::Attack).c_str(),
-                  field_value(config_, ConfigField::Passive).c_str());
+                  field_value(config_, ConfigField::Passive).c_str(),
+                  field_value(config_, ConfigField::Verbose).c_str());
     lv_label_set_text(dashboard_lines_[2], line);
 
     const auto target = targets_.empty() ? Target{} : targets_[static_cast<size_t>(selected_target_)];
@@ -613,7 +660,7 @@ void StudioApp::refresh_dashboard() {
     lv_label_set_text(dashboard_lines_[3], line);
 
     if (run_process_.running()) {
-        lv_label_set_text(dashboard_target_, "RUNNING - PRESS 3 ON LIVE TO STOP");
+        lv_label_set_text(dashboard_target_, "RUNNING - PRESS 4 ON LIVE TO STOP");
     } else if (scan_process_.running()) {
         lv_label_set_text(dashboard_target_, "SCANNING NEARBY NETWORKS");
     } else {
@@ -622,8 +669,8 @@ void StudioApp::refresh_dashboard() {
 }
 
 void StudioApp::refresh_config() {
-    const int start = std::clamp(selected_field_ - 2, 0, std::max(0, kConfigFieldCount - kVisibleConfigRows));
-    const bool dark = view_model_.is_dark_mode();
+    const int start = (std::clamp(selected_field_, 0, kConfigFieldCount - 1) / kConfigPageSize) *
+                      kConfigPageSize;
 
     for (int row = 0; row < kVisibleConfigRows; ++row) {
         auto* row_object = config_rows_[static_cast<size_t>(row)];
@@ -637,14 +684,14 @@ void StudioApp::refresh_config() {
         const auto field = static_cast<ConfigField>(field_index);
         const bool selected = field_index == selected_field_;
         lv_obj_set_style_bg_color(row_object,
-                                  selected ? accent_color(dark) : card_color(dark),
+                                  selected ? accent_color() : card_color(),
                                   0);
         const auto selected_text = lv_color_hex(0x0b1113);
         lv_obj_set_style_text_color(config_labels_[static_cast<size_t>(row)][0],
-                                    selected ? selected_text : text_color(dark),
+                                    selected ? selected_text : text_color(),
                                     0);
         lv_obj_set_style_text_color(config_labels_[static_cast<size_t>(row)][1],
-                                    selected ? selected_text : accent_color(dark),
+                                    selected ? selected_text : accent_color(),
                                     0);
         lv_label_set_text(config_labels_[static_cast<size_t>(row)][0], field_label(field).c_str());
         lv_label_set_text(config_labels_[static_cast<size_t>(row)][1], field_value(config_, field).c_str());
@@ -652,25 +699,30 @@ void StudioApp::refresh_config() {
 }
 
 void StudioApp::refresh_targets() {
-    const bool dark = view_model_.is_dark_mode();
-
-    if (scan_process_.running()) {
-        if (target_status_) {
-            lv_label_set_text(target_status_, "SCANNING WITH NMCLI...");
-        }
-    } else if (targets_.size() <= 1) {
-        if (target_status_) {
-            lv_label_set_text(target_status_, "NO NETWORKS - PRESS 4 TO SCAN");
-        }
+    char status[160];
+    if (target_prompt_active_) {
+        const int count = targets_.empty() ? 0 : static_cast<int>(targets_.size()) - 1;
+        std::snprintf(status,
+                      sizeof(status),
+                      "Select target(s) (1-%d) separated by commas, dashes or all:",
+                      std::max(0, count));
+    } else if (scan_process_.running()) {
+        std::snprintf(status,
+                      sizeof(status),
+                      "Scanning... Found %zu target(s), %zu client(s). Ctrl+C when ready",
+                      scan_target_count_,
+                      scan_client_count_);
+    } else if (!targets_.empty()) {
+        std::snprintf(status,
+                      sizeof(status),
+                      "Found %zu target(s), %zu client(s). Ctrl+C when ready",
+                      scan_target_count_,
+                      scan_client_count_);
     } else {
-        char buffer[64];
-        std::snprintf(buffer,
-                      sizeof(buffer),
-                      "%zu NETWORKS  |  Z/C TO MOVE",
-                      targets_.size() - 1);
-        if (target_status_) {
-            lv_label_set_text(target_status_, buffer);
-        }
+        std::snprintf(status, sizeof(status), "READY TO SCAN - PRESS 4 TO SCAN");
+    }
+    if (target_status_) {
+        lv_label_set_text(target_status_, status);
     }
 
     for (int row = 0; row < kVisibleTargetRows; ++row) {
@@ -684,34 +736,52 @@ void StudioApp::refresh_targets() {
         const Target& target = targets_[static_cast<size_t>(row)];
         const bool selected = row == selected_target_;
         lv_obj_set_style_bg_color(row_object,
-                                  selected ? accent_color(dark) : card_color(dark),
+                                  selected ? accent_color() : card_color(),
                                   0);
-        const auto selected_text = lv_color_hex(0x0b1113);
-        lv_obj_set_style_text_color(target_labels_[static_cast<size_t>(row)][0],
-                                    selected ? selected_text : text_color(dark),
-                                    0);
-        lv_obj_set_style_text_color(target_labels_[static_cast<size_t>(row)][1],
-                                    selected ? selected_text : muted_color(dark),
-                                    0);
 
-        std::string name = row == 0 ? "* ALL TARGETS" : target.label();
-        std::string meta;
+        const auto selected_text = lv_color_hex(0x0b1113);
+        char channel[16];
+        char power[16];
+        char clients[16];
+        std::string num;
+        std::string essid;
+        std::string wps;
+
         if (row == 0) {
-            meta = "PRESS 7 TO SELECT";
+            num = "*";
+            essid = "all";
+            std::snprintf(channel, sizeof(channel), "-");
+            std::snprintf(power, sizeof(power), "-");
+            wps = "-";
+            std::snprintf(clients, sizeof(clients), "-");
         } else {
-            char details[48];
-            std::snprintf(details,
-                          sizeof(details),
-                          "CH %d  %d%%  %s",
-                          target.channel,
-                          target.signal,
-                          target.security.empty() ? "OPEN" : "SECURE");
-            meta = details;
+            num = std::to_string(row) + (selected ? "*" : "");
+            essid = shorten(target.label(), 16);
+            std::snprintf(channel, sizeof(channel), "%d", target.channel);
+            std::snprintf(power, sizeof(power), "%d%%", target.signal);
+            wps = target.wps.empty() ? "n/a" : target.wps;
+            std::snprintf(clients,
+                          sizeof(clients),
+                          target.clients > 0 ? "%d" : "-",
+                          target.clients);
         }
 
-        lv_label_set_text(target_labels_[static_cast<size_t>(row)][0],
-                          shorten(name, 26).c_str());
-        lv_label_set_text(target_labels_[static_cast<size_t>(row)][1], meta.c_str());
+        const std::array<std::string, kTargetColumns> values{
+            num,
+            essid,
+            channel,
+            row == 0 ? std::string("-") : encryption_label(target),
+            power,
+            wps,
+            clients,
+        };
+        for (int column = 0; column < kTargetColumns; ++column) {
+            auto* cell = target_cells_[static_cast<size_t>(row)][static_cast<size_t>(column)];
+            lv_obj_set_style_text_color(cell,
+                                        selected ? selected_text : text_color(),
+                                        0);
+            lv_label_set_text(cell, values[static_cast<size_t>(column)].c_str());
+        }
     }
 }
 
@@ -743,7 +813,7 @@ void StudioApp::refresh_live() {
     const auto lines = tail_lines(output.substr(live_output_offset_), kLiveLines);
     std::string text;
     if (lines.empty()) {
-        text = run_process_.running() ? "Waiting for wifite2 output..." : "No output captured.";
+        text = run_process_.running() ? "[*] Waiting for wifite2 output..." : "[!] No output captured.";
     } else {
         for (const auto& line : lines) {
             if (!text.empty()) {
@@ -758,35 +828,44 @@ void StudioApp::refresh_live() {
 void StudioApp::refresh_results() {
     const auto duration = format_duration(run_process_.elapsed());
     const auto target = targets_.empty() ? Target{} : targets_[static_cast<size_t>(selected_target_)];
+    const size_t attacked = target.valid() ? 1U : (targets_.empty() ? 0U : targets_.size() - 1U);
     char buffer[160];
 
-    std::snprintf(buffer,
-                  sizeof(buffer),
-                  "EXIT %d    TIME %s    CAPTURES %zu",
-                  run_process_.exit_code(),
-                  duration.c_str(),
-                  capture_files_.size());
+    if (run_process_.exit_code() == 0) {
+        std::snprintf(buffer,
+                      sizeof(buffer),
+                      "[+] Finished attacking %zu target(s), exiting",
+                      attacked);
+    } else if (run_process_.exit_code() == 130) {
+        std::snprintf(buffer, sizeof(buffer), "[!] Interrupted, Shutting down...");
+    } else if (run_process_.exit_code() > 0) {
+        std::snprintf(buffer,
+                      sizeof(buffer),
+                      "[!] Command Failed (exit %d)",
+                      run_process_.exit_code());
+    } else {
+        std::snprintf(buffer, sizeof(buffer), "[*] Attack in progress - %s", duration.c_str());
+    }
     lv_label_set_text(result_lines_[0], buffer);
 
     std::snprintf(buffer, sizeof(buffer), "TARGET %s", target_summary(target).c_str());
     lv_label_set_text(result_lines_[1], shorten(buffer, 46).c_str());
 
     if (capture_files_.empty()) {
-        lv_label_set_text(result_lines_[2], "No capture files were written.");
-        lv_label_set_text(result_lines_[3], "");
+        lv_label_set_text(result_lines_[2], "[!] No handshakes found");
+        std::snprintf(buffer, sizeof(buffer), "TIME %s", duration.c_str());
+        lv_label_set_text(result_lines_[3], buffer);
         lv_label_set_text(result_lines_[4], "");
         return;
     }
 
-    lv_label_set_text(result_lines_[2], capture_directory().string().c_str());
-    for (size_t index = 0; index < 2; ++index) {
-        const auto line = std::min<size_t>(index + 3, result_lines_.size() - 1);
-        if (index < capture_files_.size()) {
-            lv_label_set_text(result_lines_[line], capture_files_[index].c_str());
-        } else {
-            lv_label_set_text(result_lines_[line], "");
-        }
-    }
+    std::snprintf(buffer,
+                  sizeof(buffer),
+                  "[+] Saved %zu file(s) to",
+                  capture_files_.size());
+    lv_label_set_text(result_lines_[2], buffer);
+    lv_label_set_text(result_lines_[3], shorten(capture_directory().string(), 46).c_str());
+    lv_label_set_text(result_lines_[4], shorten(capture_files_.front(), 46).c_str());
 }
 
 void StudioApp::refresh_current() {
@@ -839,6 +918,30 @@ void StudioApp::move_selection(int delta) {
     }
 }
 
+void StudioApp::activate_selection() {
+    // OK always acts on the highlighted row or the screen's primary action.
+    // Navigation keys never activate, including C.
+    switch (current_screen_) {
+        case Screen::Dashboard:
+            on_action(Screen::Dashboard, 2); // RUN
+            break;
+        case Screen::Config:
+            on_action(Screen::Config, 1); // +
+            break;
+        case Screen::Targets:
+            on_action(Screen::Targets, 2); // SEL
+            break;
+        case Screen::Live:
+            on_action(Screen::Live, 2); // RESULT
+            break;
+        case Screen::Results:
+            on_action(Screen::Results, 0); // RERUN
+            break;
+        case Screen::Count:
+            break;
+    }
+}
+
 void StudioApp::toggle_help() {
     if (!help_panel_) {
         return;
@@ -877,6 +980,9 @@ void StudioApp::start_scan() {
     targets_.clear();
     targets_.push_back(Target{});
     selected_target_ = 0;
+    scan_target_count_ = 0;
+    scan_client_count_ = 0;
+    target_prompt_active_ = false;
 
     std::string error;
     if (!scan_process_.start(build_nmcli_argv(config_.interface_name), error)) {
@@ -973,11 +1079,11 @@ void StudioApp::finish_run() {
     show_screen(Screen::Results);
 
     if (run_process_.exit_code() == 0) {
-        toast("RUN COMPLETE", 1);
+        toast("FINISHED ATTACKING - EXITING", 1);
     } else if (run_process_.exit_code() == 130) {
-        toast("RUN STOPPED", 2);
+        toast("ATTACK STOPPED", 2);
     } else {
-        toast("RUN ENDED - CHECK DETAILS", 2, 4200);
+        toast("ATTACK ENDED - CHECK DETAILS", 2, 4200);
     }
 }
 
@@ -1002,10 +1108,16 @@ void StudioApp::on_action(Screen screen, int index) {
             switch (index) {
                 case 0:
                 case 1:
-                case 2:
-                    cycle_field(config_, static_cast<ConfigField>(selected_field_), 1);
+                    cycle_field(config_,
+                                 static_cast<ConfigField>(selected_field_),
+                                 index == 0 ? -1 : 1);
                     refresh_config();
                     refresh_dashboard();
+                    break;
+                case 2:
+                    selected_field_ = (selected_field_ + kConfigPageSize) % kConfigFieldCount;
+                    refresh_config();
+                    refresh_header();
                     break;
                 case 3: show_screen(Screen::Dashboard); break;
                 case 4:
@@ -1022,14 +1134,20 @@ void StudioApp::on_action(Screen screen, int index) {
         case Screen::Targets:
             switch (index) {
                 case 0: start_scan(); break;
-                case 1: move_selection(-1); break;
-                case 2: move_selection(1); break;
-                case 3: {
+                case 1:
+                    selected_target_ = 0;
+                    target_prompt_active_ = false;
+                    refresh_targets();
+                    toast("ALL TARGETS SELECTED", 1);
+                    break;
+                case 2: {
                     const auto target = targets_.empty() ? Target{} : targets_[static_cast<size_t>(selected_target_)];
+                    target_prompt_active_ = false;
+                    refresh_targets();
                     toast("TARGET: " + target_summary(target), 1);
-                    show_screen(Screen::Dashboard);
                     break;
                 }
+                case 3: start_run(); break;
                 case 4: show_screen(Screen::Dashboard); break;
                 default: break;
             }
@@ -1153,9 +1271,31 @@ bool StudioApp::handle_key(uint32_t key, bool long_pressed) {
         return true;
     }
 
+    // F/X/Z/C are navigation aliases; none of them activates a selection.
+    if (key == 'f' || key == 'F') {
+        if (!long_pressed) {
+            move_selection(-1);
+        }
+        return true;
+    }
+
+    if (key == 'x' || key == 'X') {
+        if (!long_pressed) {
+            move_selection(1);
+        }
+        return true;
+    }
+
     if (key >= '4' && key <= '8') {
         if (!long_pressed) {
             on_action(current_screen_, static_cast<int>(key - '4'));
+        }
+        return true;
+    }
+
+    if (key == LV_KEY_ENTER) {
+        if (!long_pressed) {
+            activate_selection();
         }
         return true;
     }
@@ -1189,7 +1329,13 @@ void StudioApp::action_deleted_cb(lv_event_t* event) {
 void StudioApp::poll() {
     const bool scan_was_running = scan_process_.running();
     scan_process_.poll();
-    if (scan_was_running && !scan_process_.running()) {
+    if (scan_process_.running()) {
+        // nmcli emits rows as it discovers them, so mirror wifite2's live
+        // "Scanning... Found N target(s), M client(s)" status while it runs.
+        const auto partial = parse_nmcli_targets(scan_process_.output());
+        scan_target_count_ = partial.size();
+        scan_client_count_ = 0;
+    } else if (scan_was_running) {
         auto found = parse_nmcli_targets(scan_process_.output());
         targets_.clear();
         targets_.push_back(Target{});
@@ -1197,6 +1343,9 @@ void StudioApp::poll() {
             targets_.push_back(std::move(target));
         }
         selected_target_ = 0;
+        scan_target_count_ = found.size();
+        scan_client_count_ = 0;
+        target_prompt_active_ = !found.empty();
         if (found.empty()) {
             toast("NO NETWORKS FOUND - CHECK ADAPTER", 2, 4200);
         } else {
