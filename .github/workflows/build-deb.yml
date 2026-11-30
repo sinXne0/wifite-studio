@@ -1,0 +1,100 @@
+name: Build Wifite Studio .deb
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  validate-metadata:
+    name: Validate Store metadata
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate app-builder.json
+        run: |
+          cmake -DPROJECT_ROOT="$GITHUB_WORKSPACE" -P \
+            .agents/skills/cardputerzero-package-release/scripts/validate_app_builder.cmake
+      - name: Check Store screenshots
+        run: |
+          python3 - <<'PY'
+          import json
+          import struct
+          from pathlib import Path
+
+          root = Path.cwd()
+          manifest = json.loads((root / 'app-builder.json').read_text())
+          shots = manifest['store']['screenshots']
+          assert 1 <= len(shots) <= 6, 'screenshots must be 1-6 files'
+          for relative in shots:
+              path = root / relative
+              data = path.read_bytes()
+              assert data[:8] == b'\x89PNG\r\n\x1a\n', f'{relative} is not a PNG'
+              width, height = struct.unpack('>II', data[16:24])
+              assert (width, height) == (320, 170), f'{relative} is {width}x{height}'
+              print(f'{relative}: {width}x{height}')
+
+          icon = root / manifest['store']['icon']
+          data = icon.read_bytes()
+          assert data[:8] == b'\x89PNG\r\n\x1a\n', 'icon is not a PNG'
+          width, height = struct.unpack('>II', data[16:24])
+          assert width == height, f'icon is not square: {width}x{height}'
+          print(f'icon: {width}x{height}')
+          PY
+
+  package:
+    name: Build ARM64 package
+    runs-on: ubuntu-24.04
+    needs: validate-metadata
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build dpkg-dev fakeroot \
+            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+            ca-certificates curl git pkg-config
+
+      - name: Cache cross dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/sdk_bsp-src
+            .cache/cp0-deps
+          key: cp0-wifite-studio-${{ hashFiles('CMakeLists.txt', 'CMakePresets.json', 'cmake/**') }}
+
+      - name: Build and package
+        run: cmake --workflow --preset cp0-cross-package
+
+      - name: Inspect package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          deb=$(find dist -maxdepth 1 -name '*.deb' -print -quit)
+          test -n "$deb"
+          dpkg-deb -f "$deb" Package Version Architecture Depends
+          dpkg-deb -c "$deb" | grep -E 'APPLaunch/(bin|applications|share/images)|sudoers.d|wifizero_studio'
+
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wifite-studio-deb
+          path: dist/*.deb
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach .deb to release
+        if: github.event_name == 'release' && github.event.action == 'published'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.deb
