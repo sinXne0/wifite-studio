@@ -1257,29 +1257,19 @@ bool StudioApp::handle_key(uint32_t key, bool long_pressed) {
         return true;
     }
 
-    if (key == 'z' || key == 'Z' || key == LV_KEY_LEFT) {
+    // F/Z/Left step back and X/C/Right step forward. On the CardputerZero
+    // keypad F and X arrive as LV_KEY_UP/LV_KEY_DOWN, so all four navigation
+    // keys move the highlight; none of them activates a selection.
+    if (key == 'z' || key == 'Z' || key == LV_KEY_LEFT ||
+        key == 'f' || key == 'F' || key == LV_KEY_UP) {
         if (!long_pressed) {
             move_selection(-1);
         }
         return true;
     }
 
-    if (key == 'c' || key == 'C' || key == LV_KEY_RIGHT) {
-        if (!long_pressed) {
-            move_selection(1);
-        }
-        return true;
-    }
-
-    // F/X/Z/C are navigation aliases; none of them activates a selection.
-    if (key == 'f' || key == 'F') {
-        if (!long_pressed) {
-            move_selection(-1);
-        }
-        return true;
-    }
-
-    if (key == 'x' || key == 'X') {
+    if (key == 'c' || key == 'C' || key == LV_KEY_RIGHT ||
+        key == 'x' || key == 'X' || key == LV_KEY_DOWN) {
         if (!long_pressed) {
             move_selection(1);
         }
